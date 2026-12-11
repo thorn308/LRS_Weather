@@ -1439,7 +1439,7 @@ async function fetchWeather(days = 7) {
     const startDt = new Date(startDateStr + 'T00:00:00');
     const endDt   = new Date(startDt);
     endDt.setDate(endDt.getDate() + (days - 1));
-    const endDateStr = endDt.toISOString().substring(0, 10);
+    const endDateStr = localDateISO(endDt);
 
     const params = new URLSearchParams({
         latitude:   selLat,
