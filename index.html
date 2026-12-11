@@ -1347,7 +1347,7 @@ async function setLocation(lat, lon, label) {
     const displayLabel = label || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
     document.getElementById('loc-name').textContent = displayLabel;
     document.getElementById('map-header-loc').innerHTML =
-        `<i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>&nbsp; ${displayLabel}`;
+        `<i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>&nbsp; ${escHtml(displayLabel)}`;
 
     // Elevation
     try {
