@@ -2022,6 +2022,11 @@ document.getElementById('save-loc-btn').addEventListener('click', saveCurrentLoc
 // Initial render
 renderSavedList();
 
+// Register service worker for offline/PWA install
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
 // ── Date picker ──
 // Local (not UTC) YYYY-MM-DD; toISOString() shifts the date backwards
 // for users east of UTC after their evening.
