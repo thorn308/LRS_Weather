@@ -1835,6 +1835,22 @@ function circularMean(angles) {
 // ── Solar calculations (NOAA algorithm) ──────────────────────
 // Returns { riseMin, setMin } in LOCAL minutes-from-midnight,
 // or null if polar conditions (midnight sun / polar night).
+// Minutes east of UTC in effect at noon UTC on dateStr within an IANA zone.
+// A single utc_offset_seconds for every day breaks forecasts that span a DST
+// boundary; this resolves the offset per date instead.
+function tzOffsetMinutesForDate(dateStr, timeZone) {
+    const instant = new Date(`${dateStr}T12:00:00Z`);
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone, hourCycle: 'h23',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+    }).formatToParts(instant);
+    const get = t => parts.find(p => p.type === t).value;
+    const asUTC = Date.UTC(+get('year'), +get('month') - 1, +get('day'),
+                           +get('hour'), +get('minute'), +get('second'));
+    return Math.round((asUTC - instant.getTime()) / 60000);
+}
+
 function getSunTimes(dateStr, lat, lon) {
     const d    = new Date(dateStr + 'T12:00:00Z');
     const JD   = d.getTime() / 86400000 + 2440587.5;
@@ -1864,7 +1880,11 @@ function getSunTimes(dateStr, lat, lon) {
     if (cosHA > 1 || cosHA < -1) return null;
     const HA         = Math.acos(cosHA) * 180/Math.PI;
     const solarNoon  = 720 - 4*lon - eqTime;
-    const utcOffset  = (wxData?.utc_offset_seconds ?? 0) / 60;
+    // Per-date offset so days on either side of a DST boundary are correct.
+    let utcOffset = (wxData?.utc_offset_seconds ?? 0) / 60;
+    if (wxData?.timezone && wxData.timezone !== 'auto') {
+        try { utcOffset = tzOffsetMinutesForDate(dateStr, wxData.timezone); } catch {}
+    }
     return {
         riseMin: solarNoon - 4*HA + utcOffset,
         setMin:  solarNoon + 4*HA + utcOffset
