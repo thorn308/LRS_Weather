@@ -20,29 +20,20 @@ jobs:
 
       - name: Required files present
         run: |
-          for f in index.html manifest.json apple-touch-icon.png Icon512.png; do
+          for f in index.html styles.css math-core.js app.js sw.js manifest.json apple-touch-icon.png Icon512.png; do
             test -f "$f" || { echo "::error::missing $f"; exit 1; }
           done
 
       - name: manifest.json is valid JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8')); console.log('manifest.json OK')"
 
-      - name: Inline JavaScript syntax check
+      - name: JavaScript syntax check
         run: |
-          node -e '
-            const fs = require("fs");
-            const html = fs.readFileSync("index.html", "utf8");
-            const re = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi;
-            let m, i = 0;
-            while ((m = re.exec(html)) !== null) {
-              i++;
-              fs.writeFileSync("inline-" + i + ".js", m[1]);
-            }
-            if (i === 0) { console.error("no inline script blocks found"); process.exit(1); }
-            console.log("extracted " + i + " inline script block(s)");
-          '
           status=0
-          for f in inline-*.js; do
+          for f in app.js math-core.js sw.js; do
             node --check "$f" && echo "syntax OK: $f" || status=1
           done
           exit $status
+
+      - name: Unit tests (math core)
+        run: node --test tests/
