@@ -1,8 +1,11 @@
 // Minimal service worker for LRS Weather: cache app shell + CDN assets on first load.
-const CACHE = 'lrs-v1';
+const CACHE = 'lrs-v2';
 const ASSETS = [
     './',
     './index.html',
+    './styles.css',
+    './math-core.js',
+    './app.js',
     './manifest.json',
     './apple-touch-icon.png',
     './Icon512.png',
