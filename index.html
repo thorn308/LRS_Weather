@@ -1234,7 +1234,13 @@ if (typeof L !== 'undefined') {
         className: '', iconSize: [14, 14], iconAnchor: [7, 7]
     });
 
-    map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+    // Debounce clicks: each one triggers a Nominatim reverse-geocode and the
+    // policy allows max 1 request/second, so rapid clicking would draw 429s.
+    let clickTimer = null;
+    map.on('click', e => {
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => setLocation(e.latlng.lat, e.latlng.lng), 500);
+    });
 } else {
     const mw = document.getElementById('map-wrap');
     if (mw) mw.style.display = 'none';
