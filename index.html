@@ -10,7 +10,8 @@
     <meta name="apple-mobile-web-app-title" content="LRS Weather">
     <meta name="theme-color" content="#0d1117">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <style>
         :root {
@@ -1057,7 +1058,8 @@
     </div>
 </div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>
 // ═══════════════════════════════════════════
 //  STATE
@@ -1210,16 +1212,34 @@ if (!localStorage.getItem('lrs_onboarded')) setTimeout(() => {
 // ═══════════════════════════════════════════
 //  MAP
 // ═══════════════════════════════════════════
-const map = L.map('map', { center: [39.5, -98.35], zoom: 4, zoomControl: true });
+// Leaflet loads from a CDN; if it fails (outage/blocked) skip the map and keep
+// the rest of the app alive instead of letting a ReferenceError kill listeners.
+let map = null, layerStreet = null, layerSatellite = null, pinIcon = null;
+if (typeof L !== 'undefined') {
+    map = L.map('map', { center: [39.5, -98.35], zoom: 4, zoomControl: true });
 
-const layerStreet = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap contributors', maxZoom: 19
-});
-const layerSatellite = L.tileLayer(
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    attribution: 'Imagery © Esri', maxZoom: 19
-});
-layerStreet.addTo(map);
+    layerStreet = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors', maxZoom: 19
+    });
+    layerSatellite = L.tileLayer(
+        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Imagery © Esri', maxZoom: 19
+    });
+    layerStreet.addTo(map);
+
+    pinIcon = L.divIcon({
+        html: `<div style="width:14px;height:14px;border-radius:50%;
+                    background:#58a6ff;border:3px solid #fff;
+                    box-shadow:0 1px 5px rgba(0,0,0,.6)"></div>`,
+        className: '', iconSize: [14, 14], iconAnchor: [7, 7]
+    });
+
+    map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
+} else {
+    const mw = document.getElementById('map-wrap');
+    if (mw) mw.style.display = 'none';
+    console.warn('Leaflet CDN unavailable — map disabled.');
+}
 
 let satelliteActive = false;
 // ═══════════════════════════════════════════
@@ -1296,6 +1316,7 @@ function toggleMapCollapse() {
 }
 
 function toggleMapLayer() {
+    if (!map) return;
     if (satelliteActive) {
         map.removeLayer(layerSatellite);
         layerStreet.addTo(map);
@@ -1309,20 +1330,13 @@ function toggleMapLayer() {
     btn.style.background = satelliteActive ? 'rgba(13,17,23,.85)' : 'rgba(33,38,45,.9)';
 }
 
-const pinIcon = L.divIcon({
-    html: `<div style="width:14px;height:14px;border-radius:50%;
-                background:#58a6ff;border:3px solid #fff;
-                box-shadow:0 1px 5px rgba(0,0,0,.6)"></div>`,
-    className: '', iconSize: [14, 14], iconAnchor: [7, 7]
-});
-
-map.on('click', e => setLocation(e.latlng.lat, e.latlng.lng));
-
 async function setLocation(lat, lon, label) {
     selLat = lat; selLon = lon;
-    if (mapMarker) map.removeLayer(mapMarker);
-    mapMarker = L.marker([lat, lon], { icon: pinIcon }).addTo(map);
-    map.setView([lat, lon], Math.max(map.getZoom(), 10));
+    if (map) {
+        if (mapMarker) map.removeLayer(mapMarker);
+        mapMarker = L.marker([lat, lon], { icon: pinIcon }).addTo(map);
+        map.setView([lat, lon], Math.max(map.getZoom(), 10));
+    }
 
     document.getElementById('loc-detail').textContent =
         `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
@@ -2128,9 +2142,11 @@ function loadSavedForecast(fc) {
     document.getElementById('start-date').value       = fc.startDate;
 
     // Move map pin
-    if (mapMarker) map.removeLayer(mapMarker);
-    mapMarker = L.marker([selLat, selLon]).addTo(map);
-    map.setView([selLat, selLon], map.getZoom());
+    if (map) {
+        if (mapMarker) map.removeLayer(mapMarker);
+        mapMarker = L.marker([selLat, selLon]).addTo(map);
+        map.setView([selLat, selLon], map.getZoom());
+    }
 
     // Show cached banner
     const saved = new Date(fc.savedAt).toLocaleString('en-US',
