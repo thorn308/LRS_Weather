@@ -1363,14 +1363,11 @@ async function setLocation(lat, lon, label) {
     document.getElementById('map-header-loc').innerHTML =
         `<i class="bi bi-geo-alt-fill" style="color:var(--accent)"></i>&nbsp; ${escHtml(displayLabel)}`;
 
-    // Elevation
-    try {
-        const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`);
-        const d = await r.json();
-        selElev = d.elevation?.[0] ?? 0;
-        document.getElementById('loc-elev').textContent =
-            `Elev: ${Math.round(selElev * 3.28084).toLocaleString()} ft`;
-    } catch { selElev = 0; }
+    // Elevation comes free with the forecast response (wxData.elevation),
+    // so we no longer make a separate /v1/elevation request per click.
+    // Reset until fetchWeather() fills it in from the payload.
+    selElev = 0;
+    document.getElementById('loc-elev').textContent = '';
 
     updateSaveBtn();
 }
@@ -1461,6 +1458,13 @@ async function fetchWeather(days = 7) {
         const r = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
         if (!r.ok) throw new Error(`API returned ${r.status}`);
         wxData = await r.json();
+        // Forecast payload includes the grid-cell elevation — use it instead of
+        // a separate /v1/elevation call.
+        if (typeof wxData.elevation === 'number') {
+            selElev = wxData.elevation;
+            document.getElementById('loc-elev').textContent =
+                `Elev: ${Math.round(selElev * 3.28084).toLocaleString()} ft`;
+        }
         // precipitation_unit=inch makes Open-Meteo return visibility in feet,
         // but dVis and all thresholds expect meters — convert at ingest.
         if (Array.isArray(wxData.hourly?.visibility)) {
