@@ -1447,6 +1447,11 @@ async function fetchWeather(days = 7) {
         const r = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
         if (!r.ok) throw new Error(`API returned ${r.status}`);
         wxData = await r.json();
+        // precipitation_unit=inch makes Open-Meteo return visibility in feet,
+        // but dVis and all thresholds expect meters — convert at ingest.
+        if (Array.isArray(wxData.hourly?.visibility)) {
+            wxData.hourly.visibility = wxData.hourly.visibility.map(v => v == null ? v : +(v * 0.3048).toFixed(1));
+        }
         renderForecast();
         buildForecastChips();
         wrap.style.display = 'block';
