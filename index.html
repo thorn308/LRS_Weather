@@ -1486,7 +1486,7 @@ function renderForecast() {
     tabsEl.innerHTML = '';
     const today    = todayISO();
     const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
-    const tomorrowISO = tomorrow.toISOString().substring(0, 10);
+    const tomorrowISO = localDateISO(tomorrow);
 
     dayKeys.forEach((dk, idx) => {
         const d = new Date(dk + 'T12:00:00');
@@ -2009,8 +2009,16 @@ document.getElementById('save-loc-btn').addEventListener('click', saveCurrentLoc
 renderSavedList();
 
 // ── Date picker ──
+// Local (not UTC) YYYY-MM-DD; toISOString() shifts the date backwards
+// for users east of UTC after their evening.
+function localDateISO(d) {
+    return d.getFullYear() + '-' +
+           String(d.getMonth() + 1).padStart(2, '0') + '-' +
+           String(d.getDate()).padStart(2, '0');
+}
+
 function todayISO() {
-    return new Date().toISOString().substring(0, 10);
+    return localDateISO(new Date());
 }
 
 (function initDatePicker() {
@@ -2026,7 +2034,7 @@ function todayISO() {
 
     input.value = todayISO();
     input.min   = todayISO();
-    input.max   = maxDt.toISOString().substring(0, 10);
+    input.max   = localDateISO(maxDt);
 
     input.addEventListener('change', () => {
         const val   = input.value;
